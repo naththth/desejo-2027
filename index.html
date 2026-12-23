@@ -112,7 +112,7 @@ h1,h2{margin:0;font-weight:800;font-family:var(--cond);text-transform:uppercase;
 </style>
 <section class="scene" id="wall"><div class="box">
   <div id="wtop"></div>
-  <header><div><h2>As palavras <span>do time</span></h2><p class="count" id="count">Carregando…</p></div><p class="tip">Arraste, jogue e esbarre as palavras.</p></header>
+  <header><div><h2>As palavras <span>do time</span></h2><p class="count" id="count">Carregando…</p></div><p class="tip">As palavras flutuam. Arraste e jogue umas nas outras.</p></header>
   <div id="wish"></div>
   <div id="field"><canvas id="links"></canvas></div>
   <div class="wallnav"><button class="btn" id="bTeam">Ver o nosso time</button><button class="ghost" id="bHome">Voltar ao início</button><button class="ghost" id="bEdit">Responder</button></div>
@@ -348,7 +348,7 @@ function sync(list){
   el.style.color=isMe?'#FF7A1A':CC[i%CC.length];el.style.fontSize=(26+(list[i].length*7+i*11)%4*8)+'px';
   field.append(el);
   const r=field.getBoundingClientRect();const w=el.offsetWidth,h=el.offsetHeight;
-  const b={el,w,h,x:Math.random()*Math.max(10,r.width-w),y:-h-Math.random()*200,vx:(Math.random()-.5)*4,vy:Math.random()*2};
+  const b={el,w,h,x:r.width*.15+Math.random()*Math.max(10,r.width*.7-w),y:r.height*.15+Math.random()*Math.max(10,r.height*.7-h),vx:(Math.random()-.5)*1.6,vy:(Math.random()-.5)*1.6,ph:Math.random()*6.283};el.animate([{opacity:0,transform:`translate(${b.x}px,${b.y}px) scale(.3)`},{opacity:1,transform:`translate(${b.x}px,${b.y}px) scale(1)`}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'});
   B.push(b);
   if(RM){b.y=Math.random()*Math.max(10,r.height-h);place(b)}
   b.el.addEventListener('pointerdown',e=>{drag={b,ox:e.clientX-b.x,oy:e.clientY-b.y,lx:e.clientX,ly:e.clientY,t:performance.now()};b.el.setPointerCapture(e.pointerId)});
@@ -365,17 +365,17 @@ function phys(){
  const r=field.getBoundingClientRect(),FW=r.width,FH=r.height;
  for(const b of B){
   if(drag&&drag.b===b)continue;
-  b.vy+=.35; b.vx*=.992; b.vy*=.992;
+  b.ph+=.01;b.vx+=Math.cos(b.ph)*.012;b.vy+=Math.sin(b.ph*1.3)*.012;
+  const sp=Math.hypot(b.vx,b.vy);if(sp>6){b.vx*=.96;b.vy*=.96}else if(sp<.35){b.vx*=1.04;b.vy*=1.04}
   b.x+=b.vx;b.y+=b.vy;
-  if(b.x<0){b.x=0;b.vx*=-.6}if(b.x+b.w>FW){b.x=FW-b.w;b.vx*=-.6}
-  if(b.y+b.h>FH){b.y=FH-b.h;b.vy*=-.45;b.vx*=.9;if(Math.abs(b.vy)<.6)b.vy=0}
-  if(b.y<-400)b.y=-400;
+  if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)}if(b.x+b.w>FW){b.x=FW-b.w;b.vx=-Math.abs(b.vx)}
+  if(b.y<0){b.y=0;b.vy=Math.abs(b.vy)}if(b.y+b.h>FH){b.y=FH-b.h;b.vy=-Math.abs(b.vy)}
  }
  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){
   const a=B[i],c=B[j],ox=Math.min(a.x+a.w,c.x+c.w)-Math.max(a.x,c.x),oy=Math.min(a.y+a.h,c.y+c.h)-Math.max(a.y,c.y);
   if(ox>0&&oy>0){const ad=drag&&drag.b===a,cd=drag&&drag.b===c;
-   if(ox<oy){const s=(a.x<c.x?-1:1)*ox;if(ad)c.x-=s;else if(cd)a.x+=s;else{a.x+=s/2;c.x-=s/2}const t=a.vx;a.vx=c.vx*.8;c.vx=t*.8}
-   else{const s=(a.y<c.y?-1:1)*oy;if(ad)c.y-=s;else if(cd)a.y+=s;else{a.y+=s/2;c.y-=s/2}const t=a.vy;a.vy=c.vy*.5;c.vy=t*.5;if(Math.abs(a.vy)<.4)a.vy=0;if(Math.abs(c.vy)<.4)c.vy=0}}
+   if(ox<oy){const s=(a.x<c.x?-1:1)*ox;if(ad)c.x-=s;else if(cd)a.x+=s;else{a.x+=s/2;c.x-=s/2}const t=a.vx;a.vx=c.vx*.9;c.vx=t*.9}
+   else{const s=(a.y<c.y?-1:1)*oy;if(ad)c.y-=s;else if(cd)a.y+=s;else{a.y+=s/2;c.y-=s/2}const t=a.vy;a.vy=c.vy*.9;c.vy=t*.9}}
  }
  lc.clearRect(0,0,FW,FH);lc.lineWidth=1;
  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j],ax=a.x+a.w/2,ay=a.y+a.h/2,bx=c.x+c.w/2,by=c.y+c.h/2,d=Math.hypot(ax-bx,ay-by);if(d<260){lc.strokeStyle=`rgba(0,194,255,${(1-d/260)*.35})`;lc.beginPath();lc.moveTo(ax,ay);lc.lineTo(bx,by);lc.stroke()}}
