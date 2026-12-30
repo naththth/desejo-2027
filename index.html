@@ -151,6 +151,36 @@ h1,h2{margin:0;font-weight:800;font-family:var(--cond);text-transform:uppercase;
   <div id="orbit"></div>
   <div class="tcard"><h2>Esse é o time<b>que faz 2027 crescer.</b></h2><p>Cada palavra do mural é de alguém daqui. Em 2027, a gente cuida delas juntos.</p><div class="acts"><button class="btn" id="bBackWall">Voltar às palavras</button><button class="ghost" id="bHome2">Início</button></div></div>
 </section>
+
+<style>
+#carta{align-items:flex-start;padding-top:84px;padding-bottom:60px}
+#carta .box{width:min(820px,100%);margin:0 auto}
+.faces{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:0 0 34px}
+.face{width:clamp(58px,9vw,84px);aspect-ratio:1;border-radius:50%;padding:3px;background:var(--k);box-shadow:0 0 24px -6px var(--k);animation:bob 4s ease-in-out infinite;animation-delay:var(--d);transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s}
+.faces{max-width:760px;margin-left:auto;margin-right:auto}@media(max-width:600px){.faces{max-width:330px}}
+.face img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid #01040D}
+.face.lit{transform:scale(1.28);box-shadow:0 0 0 5px color-mix(in srgb,var(--k) 30%,transparent),0 0 50px 4px var(--k);z-index:2}
+@keyframes bob{50%{translate:0 -8px}}
+#carta .eyebrow{text-align:center;opacity:1;animation:none}
+#carta h2{text-align:center;font-size:clamp(44px,8vw,92px);margin-bottom:34px}
+#carta h2 b{display:block;color:var(--orange);text-shadow:0 0 40px rgba(255,122,26,.45)}
+.letter{background:rgba(4,12,44,.55);border:1px solid var(--line);border-radius:24px;padding:clamp(24px,5vw,52px);backdrop-filter:blur(10px);box-shadow:0 30px 90px -30px rgba(29,98,254,.6)}
+.letter p{margin:0 0 1.1em;font-size:clamp(17px,2vw,19px);line-height:1.7;color:#E4EAF8}
+.letter p.close{font:800 clamp(24px,3.4vw,34px)/1.1 var(--cond);text-transform:uppercase;color:var(--cyan);margin-top:1.4em}
+.letter .sign{font:800 clamp(30px,4vw,42px)/1 var(--cond);text-transform:uppercase;color:var(--orange);margin:6px 0 0}
+#carta .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:30px 0 0}
+#carta .chips span{font:800 22px/1 var(--cond);text-transform:uppercase;padding:9px 16px 7px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
+#carta .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
+#carta.on .letter{animation:rise2 1s cubic-bezier(.2,.8,.2,1) .2s both}
+</style>
+<section class="scene" id="carta"><div class="box">
+  <div class="faces" id="faces"></div>
+  <p class="eyebrow">Growth Marketing - 2027</p>
+  <h2>Nosso desejo<b>para 2027.</b></h2>
+  <div class="letter" id="letter"></div>
+  <div class="chips" id="chips"></div>
+  <div class="acts"><button class="btn" id="cWall">Ver o mural do time</button><button class="ghost" id="cTeam">Ver o time</button><button class="ghost" id="cHome">Início</button></div>
+</div></section>
 <script>
 {
 const API='https://uszabottrtvqvdnlsuiy.supabase.co/rest/v1/';
@@ -315,6 +345,33 @@ $('bTeam').onclick=openTeam;$('bTeam0').onclick=()=>{load().then(openTeam)};
 $('bBackWall').onclick=()=>{closeTeam();openWall(false)};
 $('bHome2').onclick=()=>{closeTeam();step=-1;show('intro')};
 
+
+/* ---------- carta ---------- */
+let DESEJO=null,faceT=null;
+async function getDesejo(){try{const r=await fetch(API+'desejo?select=texto&id=eq.1',{headers:H});const j=await r.json();DESEJO=j[0]&&j[0].texto||null}catch(e){}return DESEJO}
+function openCarta(){
+ const L=$('letter');L.textContent='';
+ const paras=(DESEJO||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+ paras.forEach((t,i)=>{const p=document.createElement('p');p.textContent=t;if(i===paras.length-1&&/^Com /.test(t))p.className='close';L.append(p)});
+ const s=document.createElement('p');s.className='sign';s.textContent='Nathalie';L.append(s);
+ const F=$('faces');if(!F.children.length){for(let i=0;i<8;i++){const d=document.createElement('div');d.className='face';d.style.setProperty('--k',KC[i%4]);d.style.setProperty('--d',(-i*.5)+'s');const im=document.createElement('img');im.src='fotos/t'+(i+1)+'.jpg';im.alt='';d.append(im);F.append(d)}}
+ const C=$('chips');C.textContent='';(W_LIST.length?W_LIST:[]).forEach((w,i)=>{const sp=document.createElement('span');sp.textContent=w;sp.style.color=KC[i%4];C.append(sp)});
+ wallOn=false;teamOn=false;clearInterval(poll);show('carta');$('carta').scrollTop=0;
+ let k=0;clearInterval(faceT);const fs=[...F.children];const lit=()=>{fs.forEach(f=>f.classList.remove('lit'));fs[k%fs.length].classList.add('lit');k++};lit();faceT=setInterval(lit,1600);
+ if(!RM){boost=2;setTimeout(()=>burst(innerWidth/2,180,90,6),300)}
+ try{history.replaceState(null,'','#desejo')}catch(e){}
+}
+$('cWall').onclick=()=>{clearInterval(faceT);openWall(false)};
+$('cTeam').onclick=()=>{clearInterval(faceT);openTeam()};
+$('cHome').onclick=()=>{clearInterval(faceT);step=-1;show('intro')};
+(async()=>{
+ const [d]=await Promise.all([getDesejo(),fetch(API+'rpc/palavras',{method:'POST',headers:H,body:'{}'}).then(r=>r.json()).then(l=>{W_LIST=l.map(x=>String(x.palavra||'')).filter(Boolean)}).catch(()=>{})]);
+ if(!d)return;
+ const b=document.createElement('button');b.className='btn';b.textContent='Ler o nosso desejo para 2027';b.onclick=openCarta;
+ const row=document.querySelector('#intro .row');row.prepend(b);$('bStart').className='ghost';
+ if(location.hash==='#desejo')openCarta();
+})();
+
 /* ---------- mural com física ---------- */
 const field=$('field'),lk=$('links'),lc=lk.getContext('2d');let B=[],words=[],drag=null,wallOn=false,poll=null,physOn=false;
 const CC=['#FFFFFF','#5287FE','#00C2FF','#FF7A1A','#9B5BD6','#7FA6FF'];
@@ -333,7 +390,7 @@ async function load(){
   const dj=r2.ok?await r2.json():[];
   $('count').textContent=list.length===1?'1 pessoa já respondeu.':list.length+' pessoas já responderam.';
   const wbox=$('wish');wbox.textContent='';
-  if(dj[0]&&dj[0].texto){const d=document.createElement('div');d.className='wish';d.innerHTML='<small>Nosso desejo para 2027</small><p></p>';d.querySelector('p').textContent=dj[0].texto;wbox.append(d)}
+  if(dj[0]&&dj[0].texto){DESEJO=dj[0].texto;const d=document.createElement('div');d.className='wish';d.style.cssText='display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between';d.innerHTML='<div><small>Nosso desejo para 2027</small><p>O desejo coletivo do time está pronto.</p></div>';const bt=document.createElement('button');bt.className='btn';bt.textContent='Ler o desejo';bt.onclick=openCarta;d.append(bt);wbox.append(d)}
   sync(list);
  }catch(e){$('count').textContent='Não consegui carregar o mural agora.'}
 }
